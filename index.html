@@ -216,6 +216,32 @@
     .nickname { font-size: 22px; font-weight: bold; color: var(--gold); }
     .date { margin: 20px; font-size: 16px; }
 
+    /* GUEST RECIPIENT BOX (KEPADA) */
+    .guest-box {
+      margin: 0 auto 22px auto;
+      padding: 12px 20px;
+      border-radius: 16px;
+      background: #fdfdfd;
+      border: 1px solid #e6e6e6;
+      box-shadow: var(--shadow);
+      max-width: 340px;
+    }
+
+    .guest-label {
+      display: block;
+      font-size: 11px;
+      color: #666;
+      margin-bottom: 4px;
+    }
+
+    .guest-name {
+      display: block;
+      font-family: 'Cinzel', serif;
+      font-size: 18px;
+      color: var(--secondary);
+      word-break: break-word;
+    }
+
     /* BUTTONS */
     .main-btn, .next-btn, .back-btn, .send-btn {
       background: var(--secondary);
@@ -597,6 +623,13 @@
         <h1>Muhammad Ersa Syauqy, S.H. M.Sos.<br>&<br>Icha Afcarina</h1>
         <p class="nickname">Erza & Karina</p>
         <p class="date">Ahad, 20 Desember 2026</p>
+
+        <!-- KOTAK NAMA TAMU DINAMIS -->
+        <div id="guestRecipientBox" class="guest-box" style="display: none;">
+          <span class="guest-label">Kepada Yth. Bapak/Ibu/Saudara/i</span>
+          <strong id="guestRecipientName" class="guest-name"></strong>
+        </div>
+
         <button class="main-btn" onclick="openInvitation()">
           <i class="fa-solid fa-heart"></i> Buka Undangan
         </button>
@@ -645,7 +678,7 @@
               <i class="fa-solid fa-location-dot"></i>
               <span>Tembokrejo, Kec. Muncar, Banyuwangi</span>
             </div>
-            
+
             <div id="akadCountdown" class="countdown-container"></div>
           </div>
         </div>
@@ -661,9 +694,9 @@
               <i class="fa-solid fa-location-dot"></i>
               <span>Kedungwungu, Tegaldlimo, Banyuwangi</span>
             </div>
-            
+
             <div id="resepsiCountdown" class="countdown-container"></div>
-            
+
             <a href="https://maps.google.com/?q=Erza+Roll+Banyuwangi" target="_blank" class="map-btn">
               <i class="fa-solid fa-map-marker-alt"></i> Buka Lokasi
             </a>
@@ -711,7 +744,7 @@
             <div class="wish-card">
               <strong>Mas Gibran (Hadir)</strong>
               <p>Selamat menempuh hidup baru, semoga bahagia selalu sampai kakek nenek.</p>
-            </div>  
+            </div>
             <div class="wish-card">
               <strong>Kang Wo (Hadir)</strong>
               <p>HIDUP UNTUK SEMUA HAL BAIK, Selamat zaa.</p>
@@ -724,7 +757,7 @@
           <i class="fa-solid fa-paper-plane msg-icon"></i>
           <h3>Kirim Pesan Langsung</h3>
           <p class="message-note">Tanpa mengurangi rasa hormat, bagi Anda yang ingin mengirimkan pesan atau konfirmasi kehadiran secara langsung melalui WhatsApp.</p>
-          
+
           <a href="https://wa.me/+6283879463716" target="_blank" id="waBtn">
             <i class="fa-brands fa-telegram"></i> Kirim Pesan
           </a>
@@ -764,6 +797,30 @@
     let musicPlaying = false;
 
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz4f_C95nLjsm5vhKDsrO1zzhoqjqe70M5cQEyp-CwpbIwTQ9_WEhbXAzLj5F0TsRIq/exec';
+
+    // Membaca parameter ?to=... atau ?kepada=... dari URL
+    function initGuestRecipient() {
+      const params = new URLSearchParams(window.location.search);
+      const rawName = params.get("to") || params.get("kepada");
+
+      if (!rawName) return;
+
+      const cleanName = rawName.trim();
+      if (!cleanName) return;
+
+      const box = document.getElementById("guestRecipientBox");
+      const nameEl = document.getElementById("guestRecipientName");
+      const guestInput = document.getElementById("guestName");
+
+      if (box && nameEl) {
+        nameEl.textContent = cleanName;
+        box.style.display = "block";
+      }
+
+      if (guestInput && !guestInput.value) {
+        guestInput.value = cleanName;
+      }
+    }
 
     function openInvitation() {
       showSlide(1);
@@ -861,7 +918,7 @@
         const nama = item.nama || item.name || "Tamu";
         const status = item.kehadiran || item.status || "";
         const ucapan = item.ucapan || item.message || "";
-        
+
         const statusText = status ? ` (${escapeHtml(status)})` : "";
         card.innerHTML = `<strong>${escapeHtml(nama)}${statusText}</strong><p>${escapeHtml(ucapan)}</p>`;
         feed.appendChild(card);
@@ -879,10 +936,9 @@
         if (!startTime) startTime = currentTime;
         const timeElapsed = currentTime - startTime;
         const progress = Math.min(timeElapsed / duration, 1);
-        
-        // Easing function untuk gerakan yang halus
+
         const ease = progress < 0.5 ? 2 * progress * progress : -1 + (4 - 2 * progress) * progress;
-        
+
         element.scrollTop = start + change * ease;
 
         if (timeElapsed < duration) {
@@ -896,7 +952,7 @@
     // SEND WISH (Kirim ke Google Sheets & Animasi Bergulir Kebawah)
     function sendWish() {
       const name = document.getElementById("guestName").value.trim();
-      const status = document.getElementById("guestStatus") ? document.getElementById("guestStatus").value : 'Hadir'; 
+      const status = document.getElementById("guestStatus") ? document.getElementById("guestStatus").value : 'Hadir';
       const message = document.getElementById("guestMessage").value.trim();
 
       if (name === "" || message === "") {
@@ -905,28 +961,23 @@
       }
 
       const feed = document.getElementById("wishesFeed");
-      
-      // Tambahkan pesan baru ke posisi paling atas
+
       const newCard = document.createElement("div");
       newCard.className = "wish-card";
       newCard.innerHTML = `<strong>${escapeHtml(name)} (${escapeHtml(status)})</strong><p>${escapeHtml(message)}</p>`;
       feed.prepend(newCard);
 
-      // Pastikan posisi scroll mulai dari atas sebelum animasi bergulir kebawah
       feed.scrollTop = 0;
 
-      // Beri sedikit jeda agar elemen baru selesai dirender, lalu gulir secara perlahan ke bawah
       setTimeout(() => {
-        smoothScrollToBottom(feed, 2500); // Durasi gulir: 2.5 detik
+        smoothScrollToBottom(feed, 2500);
       }, 300);
 
-      // Reset Form Input
       document.getElementById("guestName").value = "";
       document.getElementById("guestMessage").value = "";
 
       showModal("Terimakasih atas doa & ucapan ✨, panjang umur untuk semua hal-hal baik");
 
-      // Kirim data ke Google Spreadsheet
       fetch(SCRIPT_URL, {
         method: 'POST',
         mode: 'no-cors',
@@ -957,10 +1008,18 @@
     }
 
     function escapeHtml(text) {
-      return text ? text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") : "";
+      return text
+        ? String(text)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;")
+        : "";
     }
 
     window.onload = function () {
+      initGuestRecipient();
       showSlide(0);
       loadWishes();
     };
@@ -990,4 +1049,3 @@
 
 </body>
 </html>
-```
